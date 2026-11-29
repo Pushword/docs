@@ -62,6 +62,38 @@ Finally, add the tick to the server's crontab:
 * * * * * cd /path/to/app && php bin/console pw:newsletter:tick
 ```
 
+## Mail transport and subscription quotas
+
+Set the SMTP timeout in the transport DSN, for example `?timeout=10` on an SMTP
+DSN with no existing query string. Symfony applies the timeout to the connection,
+reads and writes.
+
+To match a provider quota, replace the single `mailer.dsn` setting with a named
+transport and a Symfony rate limiter. Use the provider's quota and the same
+store across workers:
+
+```yaml
+mailer:
+    transports:
+        default:
+            dsn: '%env(MAILER_DSN)%'
+            rate_limiter: outgoing_email
+rate_limiter:
+    outgoing_email:
+        policy: fixed_window
+        limit: 500
+        interval: '1 hour'
+```
+
+A saturated transport leaves campaign recipients pending for a later tick. Drip
+steps retry from the transport's next available time. Confirmation emails use
+the transport directly, so a public subscription returns 429 with `Retry-After`
+if either the network quota or the transport's quota is exhausted.
+
+For multi-node deployments, share the `cache.rate_limiter` and `cache.app` pools
+and the lock store across nodes. A single-node deployment with file-based locking
+can use the `flock+remove://` DSN to remove lock files when released.
+
 ## Styling
 
 The form and the alert replacing it use plain Tailwind utilities, the same as
@@ -967,9 +999,9 @@ A drip has no campaign, so it keeps its own ledger: **Deliveries** in the
 newsletter menu, one row per step per contact, with the subject as received
 (placeholders filled) and its final state (`sent`, `failed`, `bounced`).
 
-A step the transport refuses is skipped, not retried — retrying would freeze the
-contact's sequence on that mail — so this row is the only record that someone
-missed a step, and the only place the transport's reason is kept.
+A failed SMTP attempt advances the sequence. The delivery row records the
+missed step and the reason. If the transport's quota prevents an SMTP attempt,
+the runner defers the step.
 
 A bounce or unsubscribe carrying a message reference is credited to that exact send. Events without a reference remain unattributed.
 When that is a drip step, its row is marked and no campaign is charged:
@@ -980,8 +1012,8 @@ campaign counters mean "caused by this send".
 Drips run synchronously in `pw:newsletter:tick` (cron/CLI), through Symfony's
 configured `TransportInterface`. They bypass `MailerInterface`'s Messenger bus,
 including a `SendEmailMessage` route to `async`. The same DSN, transport
-listeners, envelope sender and failover configuration apply. Campaigns use the
-same synchronous transport; confirmations and test mails use the usual mailer. Never call the drip
+listeners, envelope sender and failover configuration apply. Campaigns and
+confirmations use that transport too. Test emails use the configured mailer. Never call the drip
 runner from HTTP. A result means the transport accepted the submission, not inbox
 delivery.
 
@@ -1054,7 +1086,8 @@ result-listener exception stops the enrollment with `result_notification_failed`
 without changing or retrying the transport outcome. A preparation, render or
 transport exception records `Failed` and advances past the step.
 
-The runner never retries SMTP, and there is no drip `SendEmailMessage` for
+The runner defers a send refused by the transport's rate limiter before SMTP is
+attempted. It does not retry failed SMTP sends, and there is no drip `SendEmailMessage` for
 Messenger to retry. A crash can still fall between the application's reservation,
 SMTP acceptance and the ledger flush: guaranteeing **at most one authorized
 submission** (with a possibly lost or uncertain result) requires the application's
