@@ -2,7 +2,7 @@
 title: 'A Ghost alternative for a public blog and free newsletter | Pushword'
 h1: 'A Ghost alternative for a public blog and a free newsletter'
 searchExcerpt: 'Set up a public blog with a free email newsletter in Pushword. Rehearse a publication and map your Ghost content and subscribers before moving.'
-publishedAt: '2026-11-30 10:01'
+publishedAt: '2026-11-01 10:01'
 parentPage: blog
 template: /page/blog.html.twig
 toc: true
@@ -53,10 +53,18 @@ authors publish pages and the automation controls which pages produce
 emails. For a one-off mail, write a campaign directly and leave the
 publication automation for recurring posts.
 
+Ghost also lets members choose between [multiple newsletters](https://ghost.org/help/setup-email-newsletters/)
+in their account preferences. [Ghost Analytics](https://ghost.org/changelog/6/)
+brings web traffic, newsletters and member conversions into one dashboard.
+Pushword reports on email campaigns and tags links for your site analytics.
+If you are moving several newsletters, map each one to a Pushword audience
+and check which lists each reader agreed to receive.
+
 ## Take inventory before moving a Ghost site
 
-[Ghost exports](https://ghost.org/help/exports/) posts and settings as JSON,
-member records as CSV, and redirects and routes as YAML. Export the media
+[Ghost exports](https://ghost.org/help/exports/) content and settings as JSON,
+member records and per-post analytics as separate CSV files, and redirects
+and routes as YAML. Export the media
 too. Ghost(Pro) can include it in the archive. For a self-hosted site, copy
 the media from the server.
 
