@@ -111,12 +111,12 @@ When the bytes match the previous export, existing non-empty gzip, Brotli and
 Zstandard files are reused. Changed pages and missing compressed files are
 compressed normally, in both sequential and parallel builds.
 
-New Brotli sidecars use quality 10 by default. Choose a quality from 0 to 11
+New Brotli sidecars use quality 7 by default. Choose a quality from 0 to 11
 for HTML and XML sidecars, for example:
 
 ```yaml
 static_generator:
-  static_brotli_quality: 7
+  static_brotli_quality: 10
 ```
 
 Set the same property on an app under `pushword.apps` to override the global
@@ -136,6 +136,18 @@ The optional Rust minifier matches the installed PHP/libxml serializer, includin
 `<noscript>`, SVG/MathML and Alpine `@event` attributes. Control-character edge cases
 fall back to PHP. For build and configuration instructions, see the package's
 [`rust/README.md`](https://github.com/Pushword/Pushword/blob/main/packages/static-generator/rust/README.md#build-and-enable).
+
+On Linux with a SQLite database on a local filesystem, enable memory-mapped
+reads for the static render connections in `config/packages/static_generator.yaml`:
+
+```yaml
+static_generator:
+  sqlite_mmap: true
+```
+
+This opt-in setting maps up to 256 MiB of the database per static render
+connection. It is intended for local filesystems. See
+[SQLite's memory-mapped I/O documentation](https://www.sqlite.org/mmap.html).
 
 ### Incremental generation
 
