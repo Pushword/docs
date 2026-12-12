@@ -537,8 +537,10 @@ asks which language to send.
 
 ### Saving and co-editing
 
-On an existing campaign, press **Ctrl+S** (**Cmd+S** on macOS) to save the form
-and stay in the editor. On a saved draft, choose **Collaborative mode** to
+Press **Ctrl+S** (**Cmd+S** on macOS) to save in the Newsletter admin. On a new
+campaign, block, automation or audience, the shortcut submits the creation form.
+On an existing item or in the email design editor, it saves and keeps you in the
+editor. On a saved campaign draft, choose **Collaborative mode** to
 merge and save changes to the main Markdown body as you type. The subject,
 translations and other campaign settings are saved with the form. Co-editing
 uses the same Node.js requirement as [collaborative page editing](/extension/admin#collaborative-page-editing).
@@ -546,6 +548,12 @@ Newer Markdown and supported fields update in place. Edits you made to other
 fields stay in the form. When both versions changed the same field differently,
 the editor keeps your draft and asks you to open the latest version. It rejoins
 the live session after an external save when the changes can be combined safely.
+**Ctrl+S** saves your settings and keeps you in the live session.
+
+Set `admin_collaboration_by_default: true` on the audience's site to join
+automatically when opening a draft campaign. Reusable email blocks follow the
+default site's setting. Shared Markdown is saved directly in both editors.
+Saving the body does not schedule or send a campaign.
 
 Agents can join the same draft with an editor account's API token at
 `POST /api/newsletter/campaign/{id}/draft`. Send `{"after":0}` to join.
