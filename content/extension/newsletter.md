@@ -930,7 +930,9 @@ To illustrate trigger variables in both actions, listen for
 `Pushword\Newsletter\Event\PreviewAutomation`. Check `$event->source` and
 `$event->audience` and provide fictitious values, for example
 `$event->placeholders['booking.name'] = 'Alps'`. Unknown placeholders remain
-visible. Previewing and testing a step never run the trigger or prepare a real delivery.
+visible. Use `$event->hosts` for the sites checked in the editor and
+`$event->stepPosition` for the zero-based position of the email, including
+unsaved changes. Previewing and testing a step never run the trigger or prepare a real delivery.
 
 Under **Advanced options**, **Hide the postal address in this sequence** removes
 the audience’s postal address from the sequence’s HTML and plain-text emails.
@@ -946,6 +948,19 @@ criterion so that it cannot be forgotten.
 
 Disabling an automation pauses it: running sequences keep their place and
 resume, and nothing new is picked up.
+
+### Version history
+
+Open **Version history** from an automation to compare a saved version with the
+current one or another saved version. Each edit in the admin or through the API
+archives the previous settings and the entire ordered sequence, including delays,
+subjects and Markdown. Existing automations start their history on the first edit.
+
+**Restore** saves the selected version as the current one and keeps the version
+it replaces. Check the audience, active or paused state and **Events from** date
+before restoring. The next run uses these settings. Contacts keep their place,
+handled events stay handled, and existing campaigns and delivery records stay
+unchanged. Restoring sends no email.
 
 ### Two ways a sequence is delivered
 
