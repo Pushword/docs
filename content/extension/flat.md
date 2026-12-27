@@ -186,6 +186,9 @@ Or consume pending exports manually:
 php bin/console pw:flat:sync --consume-pending
 ```
 
+The export of a site under a manual or webhook lock waits. The worker tries again until the lock
+ends; without a worker, the export goes with the next save or `--consume-pending`.
+
 With `auto_git_commit: true`, each batched export is committed, pulled and pushed. The
 content directory (or its parent) must be a git repository.
 
@@ -202,9 +205,17 @@ php bin/console pw:flat:unlock [host]
 ```
 
 - **Auto-lock**: acquired when flat files are modified (`auto_lock_on_flat_changes`)
-- **Manual lock**: `pw:flat:lock`, for extended editing sessions
+- **Manual lock**: `pw:flat:lock`, for extended editing sessions. Whatever its `--reason`, it outlives
+  `pw:flat:sync` and stays until `pw:flat:unlock` or the end of its TTL
 - **TTL**: `lock_ttl`, 30 minutes by default
-- **Admin warning**: admin users see a warning but can still edit (risk of conflict)
+- **Admin warning**: on every admin page, users see which sites are locked but can still edit
+  (risk of conflict)
+- **Without `[host]`**: the lock covers every site
+- **Automatic syncs**: `pw:flat:watch` and the [deferred export](#deferred-export-git-auto-commit) leave
+  a site alone under a manual or webhook lock, so they never write over the files you edit
+
+The admin also tells, site by site, about the conflicts left to resolve and, where nothing
+locks the site, about the files waiting for a sync.
 
 ### Webhook Lock API
 
@@ -218,9 +229,12 @@ admin saves entirely**. Authentication uses the user's `apiToken` as a Bearer to
 | `/api/flat/status` | GET    | Check lock status      |
 
 - Default TTL is `webhook_lock_default_ttl` (1 hour)
-- Admin saves on locked pages throw an `AccessDeniedHttpException`
-- `pw:flat:sync` is blocked entirely while a webhook lock is active
-- An existing non-expired webhook lock cannot be overridden
+- Without a `host`, the lock covers every site and the media library
+- Admin saves on locked content throw an `AccessDeniedHttpException`
+- `pw:flat:sync <host>` is refused while a webhook lock covers the host. Without `<host>`, the locked
+  sites are left out and named at the end of the run (`locked_hosts` in the
+  [agent output](/agent-output)), the others are synced; it is refused when all of them are locked
+- An existing non-expired webhook lock cannot be overridden, not even by `pw:flat:lock`
 - Only webhook locks can be released via the API (not manual/CLI locks)
 
 Request examples, CI pipelines and the status response: [Git workflow](/extension/flat-git-workflow).
@@ -262,7 +276,7 @@ its DB page is **not deleted**, and a final warning counts the skipped files.
 
 ### Execution Pipeline
 
-1. **Webhook lock check** — an active webhook lock for the host blocks the sync
+1. **Webhook lock check** — a host covered by an active webhook lock is left out; the sync is blocked when no other is left
 2. **PID check** — only one sync runs at a time (PID file in `var/`; a stale one is cleaned up)
 3. **Optional database backup** — see [Database Backup](#database-backup)
 4. **Host resolution** — without a `host` argument, every configured host is synced sequentially, each with its own content directory, lock and sync state. The media library, `media.csv` and `config/users.yaml` belong to all of them and are synced once per run. The final summary adds up every host
@@ -386,7 +400,7 @@ users:
 
 - **YAML is the source of truth** — users not in YAML are **deleted** from the database
 - **Passwords are never synced** — new users are created without one (use magic link auth); existing users keep theirs
-- Roles, locale and username of existing users are updated
+- Roles and username of existing users are updated, and their locale when the file gives one
 - Delete `config/users.yaml` to disable user sync: no user is created, updated or deleted
 
 ### Idempotency
@@ -449,11 +463,18 @@ migration.
 `pull-db` and `--ship-db` are SQLite-only. On PostgreSQL or MariaDB, `pull`, `push` and
 `publish` leave the server database untouched; use its native dump/restore tools.
 
-With `DELETE=1`, the push first probes (`--dry-run`, same excludes) what `--delete` would
-remove on production. Files that exist only there are usually prod-side work not yet
-pulled, so the push lists them and asks for confirmation before removing anything. rsync
-has no conflict detection — the last machine to sync wins — so this probe is what makes
-`--delete` safe to keep on.
+With `DELETE=1`, `push` and `publish` first probe (`--dry-run`, same excludes) what
+`--delete` would remove on production. Files that exist only there are usually prod-side
+work not yet pulled, so the script lists them and asks for confirmation before removing
+anything. rsync has no conflict detection — the last machine to sync wins — so this probe
+is what makes `--delete` safe to keep on. A probe that fails, or a prompt nobody answers,
+aborts. `publish` also refuses to start when one of the `PUBLISH_PATHS` is missing or
+empty locally: a fresh clone without `media/` would empty production's.
+
+With `DEPLOY_BRANCH=main`, `push` refuses anything but a clean `main` identical to
+`origin/main`, so production only ever runs pushed code. rsync ships the working tree, not
+a commit. `--dry-run` skips the check, `publish` never runs it, and the option is off by
+default.
 
 `DELETE=1` applies to `pull` too, with no probe: the pull removes every local file
 production lacks, outside `PULL_EXCLUDES`. A site keeping local-only files in the synced
@@ -467,6 +488,7 @@ Minimal `deploy.conf`:
 REMOTE="user@server"
 REMOTE_PATH="/home/user/mysite.com"
 # SSH_OPTS="-p 5022"                 # DELETE=1 for rsync --delete
+# DEPLOY_BRANCH=main                 # push only a clean, pushed main
 # PULL_EXCLUDES / PUSH_EXCLUDES      # arrays, sensible defaults provided
 # PRE_PUSH=('php bin/console pw:flat:sync')
 REMOTE_DEPLOY='composer update && php bin/console doctrine:schema:update --force && bin/console cache:clear && php bin/console pw:flat:sync && php bin/console pw:static'

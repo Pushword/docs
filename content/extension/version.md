@@ -24,10 +24,45 @@ pushword_version:
 ## Usage
 
 Each create or update stores a gzip-compressed JSON snapshot. Older JSON snapshots
-can also be compared and restored. The page form links to the page's
-version list (under the *created at* field), where you compare two versions side by side
-or restore one. The comparison shows the recorded author for each revision and updates
-the labels as you select different revisions.
+can also be compared and restored. The page form links to the comparison with the
+previous version (**See history**, under the *created at* field).
+
+### Compare and take back
+
+The comparison lists the versions by date and author, counts the changes and folds what
+did not move. A switch shows it in two ways, and your browser remembers the last one used:
+
+- **Blocks** shows the text as the page renders it, cut into the same blocks as the
+  [block editor](/extension/admin-block-editor), with removed and added words marked. What
+  the text does not show is listed below it: anchor, class, link target, attached file,
+  pages to list. A quiz reads as its questions and answers. Your own components read the
+  same way ([name them](#name-your-own-components)). A Raw block shows its text with its
+  code one click away, and says so when that code changes too: an attribute, a script, a
+  condition. Only a difference that fits none of these shows as code.
+- **Markdown** shows the source side by side, and lets you edit it.
+
+Against the current version, each change has a button that takes that block or field back
+without touching the others; the start and the end of a group go together. Nothing is
+written until **Save changes**, and **Undo** steps back. If someone saves the page in the
+meantime, your save is refused rather than overwriting theirs. **Go back to this version**
+restores the whole page.
+
+Whoever can edit a page or a snippet can compare its versions, take passages back and go
+back to any version whole (`ROLE_EDITOR`). Erasing the history takes `ROLE_PUSHWORD_ADMIN`.
+
+### Go back to a version
+
+A confirmation says what visitors will see: the page online, unpublished, on hold, or
+still offline. The restoration is then saved as a new version, on top of the history. It
+names who restored, and reads *Restored from the version of 12 March at 14:05* in place of
+the edit message, with a link to that version as long as it is kept. The version you leave
+stays in the history, and **Undo** in the message that follows goes back to it. The label
+goes with the next save. If someone saves in the meantime, nothing is restored.
+
+Taking a single block back is an ordinary edit and carries no label.
+
+Through the [API](/extension/api#version-history), list the versions of a page and restore
+one with `If-Match`.
 
 Restoring leaves the page's current relations (main image, parent, translations and
 inherited-from page) unchanged. Restoring an older slug creates no redirect from the
@@ -40,10 +75,24 @@ version younger than 30 days is kept, then one per day up to 90 days, then one p
 When [`pushword/snippet`](/extension/snippet) is installed, snippets are versioned too
 (a **Versions** action in the Snippet admin).
 
+### Name your own components
+
+A Twig function or an included template that is yours, such as
+`{{ weather('Chamonix', maxDays: 5) }}` or
+`{% include view('/component/newsletterCta.html.twig') with {title: 'News'} %}`, shows as
+*Component “weather”*, with each argument that changed under its own name, down to the
+entry of a list. Give them names your editors know in your `translations/messages.en.yaml`:
+
+```yaml
+versionComponentNewsletterCta: 'Newsletter sign-up' # the template, without its path nor leading _
+versionComponentWeather: 'Weather forecast'
+versionSettingMaxDays: 'Number of days'
+```
+
 ### Request a page review
 
 Save the page, then open **More actions → Request a review** and choose another
-editor. They receive a link to a read-only comparison. With publication on
+editor. They receive a link to the same comparison, read-only. With publication on
 hold, the reference is the last recorded live revision when available.
 Otherwise a published page is compared with its previous saved revision.
 A new draft can be submitted without a reference.
@@ -61,7 +110,8 @@ editor. Use a configured mail transport to send review links automatically.
 
 Every create, update and restore is also recorded, with its author, in the
 `version_log` table, shown newest first in the read-only **Activity log** admin page
-(filters: type, editor, action, host). The author is empty for `pw:flat:sync` and other
+(filters: type, editor, action, host). A restore also gives the date of the version it
+took back. The author is empty for `pw:flat:sync` and other
 CLI writes. [`pw:version:prune`](#retention) drops the entries of deleted pages; the others
 stay until you clear them:
 
@@ -135,5 +185,5 @@ Besides the journal entries and archived media past their retention, it:
 
 ### With [Flat](/extension/flat)
 
-Versioning works alongside flat files; restoring a version needs the admin. Without it,
-use Git history.
+Versioning works alongside flat files; restoring a version needs the admin or the
+[API](/extension/api#version-history). Without them, use Git history.
