@@ -73,7 +73,9 @@ Retained versions keep their numbers.
 
 Studio opens at the network's mobile feed width. Use the zoom slider or
 **Ctrl+scroll** to resize the preview. Click a text block or focus it with **Tab**
-to select it. Double-click, press **Enter**, or choose **Edit text** to edit it.
+to select it. The panel opens its settings and highlights them, and focusing a text
+in the panel outlines it on its slide. Double-click, press **Enter**, or choose
+**Edit text** to change its wording and size beside the slide.
 **Arrow keys** move the block one slide pixel at a time. Hold **Shift** to move it
 ten. Drag to snap to nearby edges and centres, or hold **Alt** to move freely.
 
@@ -81,7 +83,7 @@ Choose **+ Text** or press **T** in the preview, then click or tap where you wan
 the text. Press **Enter** to place it at the centre of the focused slide. Right-click
 to add or paste text or act on the element under the pointer. On a focused text
 block, **Shift+F10** opens its menu. Use **⋯** beside a slide number or in the slide
-list to duplicate a slide or insert one after it.
+list to duplicate or delete a slide, or insert one after it.
 
 ## Author with an agent
 
@@ -143,6 +145,9 @@ Open **Images** under a slide preview and choose **Free positioning**. Drag each
 image to move its frame, or use the **Frame** controls to set its position and size. Choose
 **Crop image** to move the photo inside that frame and adjust its zoom.
 
+On a slide with several images, click one to outline it and highlight its settings in
+the panel. Focusing the settings of an image outlines it on its slide.
+
 In the spec, use `imageLayout: "free"` and give each entry in `images` an `x`, `y`,
 `width` and `height` as fractions of the slide. Keep `x + width` and `y + height`
 at or below 1. With any layout, `focusX` and `focusY` (0–1) and `zoom` (1–5) set
@@ -161,10 +166,12 @@ that would overflow the slide bottom shrinks to fit.
 A `highlight` colour (on a slide, behind each title line, or on a free text box) paints
 a rounded marker sized from the measured line widths.
 
-In the studio, dragging a stack field or clicking "→ free text" converts it into a free
-text box with its rendered size, wrap width, position and colours (a tagline's
-uppercase and a title's highlight included). The field empties; the box no longer
-follows the slide's layout, align or text-scale controls.
+In the studio, **Text scale** sizes the title, tagline and paragraph together, and
+**Text size** sizes one free text. To size a stack field on its own, drag it or click
+"→ free text", which converts it into a free text box with its rendered size, wrap
+width, position and colours (a tagline's uppercase and a title's highlight included).
+The field empties; the box no longer follows the slide's layout, align or text-scale
+controls.
 
 ## Fonts
 
@@ -196,8 +203,8 @@ AA large text, 3:1) naming the text field and the fix. Every drawn block is meas
 the tagline in the accent colour, the title and paragraph, and each free text in its
 own colour; a highlighted block is measured against its marker. The studio lists them
 above its form, in the language of the editor, and places each one in the words of that form
-(**Slide 2 · Free text 1 · Width**; the Source view adds the JSON path);
-`pw:repurpose:validate --strict` turns them into failures.
+(**Slide 2 · Free text 1 · Width**; the Source view adds the JSON path). Choose a place on
+a slide to open its settings. `pw:repurpose:validate --strict` turns warnings into failures.
 
 ## Creator byline
 
