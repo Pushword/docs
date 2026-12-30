@@ -1930,6 +1930,18 @@ php bin/console pw:newsletter:send 12    # authorize delivery at its planned dat
 The transport is the site's own `MAILER_DSN`: each site owns its provider and its
 reputation.
 
+Before a pass sends anything, it opens an SMTP session with that server. If the
+server is stopped, busy or refuses the credentials, the pass logs an error and
+sends nothing: recipients stay pending, drip steps stay due, and
+`PrepareAutomationDelivery` is not dispatched. The next tick asks again. Only an
+`smtp://` or `smtps://` transport can be asked; any other one counts as ready.
+
+A connection lost while a mail is being sent does not tell whether the server
+kept it. That mail is marked failed and never sent again, and the pass stops
+there. The same goes for a pass killed between handing a mail over and saving the
+answer: the next one marks the mail `interrupted`, or sent when the server had
+accepted it.
+
 ## Bounces
 
 ### Direct SMTP refusals
@@ -2140,9 +2152,19 @@ consented.
 The `segment` query parameter takes the same JSON criteria as a campaign, so an
 external system can count an audience before asking for a send.
 
+`POST /contact` checks every field before writing: a `400` or a `422` leaves
+nothing behind, neither a contact nor a confirmation email. A new `phone` clears
+`smsConsentAt`, unless the same request carries the consent given for it.
+
 An automation carries its whole sequence: `steps` is an array in sending order,
 and sending it again replaces the sequence. `activeFrom` defaults to the moment
 of creation here too.
+
+Each step has a `utmId`, which its clicks and deliveries are reported under. Send
+it back to keep those statistics when you add, remove or reorder steps. Without
+it, a list of the same length keeps the identities in place, so correcting a text
+needs nothing more; any other list starts new ones. Contacts already in the
+sequence continue at the same position in the new list.
 
 `source` decides which vocabulary `triggerWhen` is validated against, so a
 request changing both must send the source. An unknown source, or a rule in the
@@ -2156,8 +2178,8 @@ An audience's `mainHost` must be a configured Pushword host (an unknown one woul
 fall back to the default site and link to another brand); an alias is stored as
 its main host. The slug is set once: renaming belongs to the admin, where the
 templates quoting it can be fixed at the same time. Deleting an audience that
-still holds contacts is refused, since the cascade would drop their consent
-records.
+still holds contacts is refused, here and in the admin, since the cascade would
+drop their consent records.
 
 ## Posting the form yourself
 
